@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Tangible Music System - JK-1337 (Lissajous Edition)</title>
+<style>
+  * { box-sizing: border-box; user-select: none; }
+  body { 
+    margin: 0; background: #222; font-family: -apple-system, BlinkMacSystemFont, sans-serif; 
+    display: flex; align-items: center; justify-content: center; height: 100vh; overflow: hidden;
+  }
+
+  /* Responsive Wrapper */
+  #scale-wrapper {
+    width: 800px; height: 600px; transform-origin: center center; display: flex; align-items: center; justify-content: center;
+  }
+
+  /* MAIN CHASSIS */
+  .device-chassis {
+    width: 800px; height: 600px; background: #FFFFFF; border-radius: 36px;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.5), inset 0 -4px 10px rgba(0,0,0,0.05);
+    display: flex; flex-direction: column; overflow: hidden; border: 2px solid #EAEAEA; position: relative;
+  }
+
+  .orange-divider-h { width: 100%; height: 6px; background: #E8672C; flex-shrink: 0; }
+  .orange-divider-v { width: 6px; height: 100%; background: #E8672C; flex-shrink: 0; }
+
+  /* TOP ROW */
+  .top-row { display: flex; height: 230px; flex-shrink: 0; }
+  .phone-dock { flex: 1; padding: 25px; display: flex; align-items: center; justify-content: center; }
+  .phone-screen {
+    width: 100%; height: 100%; background: #111; border-radius: 16px;
+    box-shadow: inset 0 5px 15px rgba(0,0,0,0.8); border: 2px solid #2B2A27; position: relative; overflow: hidden;
+  }
+  #visualizerCanvas { width: 100%; height: 100%; }
+
+  .jk-tag-container { width: 60px; background: #E8672C; display: flex; align-items: center; justify-content: center; border-left: 4px solid #FFF; border-right: 4px solid #FFF; }
+  .jk-tag { transform: rotate(-90deg); color: #FFF; font-weight: 900; font-size: 18px; letter-spacing: 3px; white-space: nowrap; }
+
+  .speaker-container { width: 260px; display: flex; align-items: center; justify-content: center; }
+  .speaker-grille { width: 160px; height: 160px; display: flex; flex-direction: column; justify-content: center; gap: 10px; }
+  .grille-line { height: 8px; background: #E0E0E0; border-radius: 4px; box-shadow: inset 0 2px 4px rgba(0,0,0,0.1); width: 100%; }
+  .grille-line:nth-child(1), .grille-line:nth-child(7) { width: 50%; margin: 0 auto; }
+  .grille-line:nth-child(2), .grille-line:nth-child(6) { width: 80%; margin: 0 auto; }
+  .grille-line:nth-child(3), .grille-line:nth-child(5) { width: 95%; margin: 0 auto; }
+
+  /* MIDDLE ROW */
+  .mid-row { height: 130px; display: flex; align-items: center; justify-content: space-evenly; padding: 0 10px; background: #FFFFFF; flex-shrink: 0; }
+  .bay-slot {
+    width: 90px; height: 90px; background: #E8672C; border-radius: 8px;
+    box-shadow: inset 0 6px 10px rgba(0,0,0,0.3), 0 2px 0 rgba(255,255,255,1);
+    position: relative; display: flex; align-items: center; justify-content: center; padding: 4px;
+  }
+  .bay-slot.pulse { animation: beat 0.2s ease-out; }
+  @keyframes beat { 0%{ transform: scale(0.92); filter: brightness(1.3); } 100%{ transform: scale(1); filter: brightness(1); } }
+  
+  .cube-block {
+    width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    cursor: grab; color: #FFF; font-weight: 800; text-transform: uppercase; touch-action: none; position: relative;
+    background: transparent;
+  }
+  .cube-block:active { cursor: grabbing; }
+  .cube-text { font-size: 24px; line-height: 1; pointer-events: none; }
+  .cube-sub { font-size: 11px; color: #FFE0D2; margin-top: 4px; pointer-events: none; }
+  .flip-btn { position: absolute; top: 4px; right: 4px; font-size: 9px; padding: 2px 5px; background: rgba(255,255,255,0.25); border-radius: 4px; cursor: pointer; z-index: 10; }
+
+  /* BOTTOM ROW */
+  .bottom-row { display: flex; height: 228px; flex-shrink: 0; background: #FFFFFF;}
+  
+  /* Bottom Left */
+  .controls-left { flex: 1; padding: 25px 20px; display: flex; flex-direction: column; justify-content: space-between; }
+  
+  .slider-wrapper { display: flex; align-items: center; gap: 15px; margin-top: 10px; }
+  .slider-label { font-size: 12px; font-weight: 800; color: #777; }
+  .slider-container { flex: 1; height: 40px; position: relative; }
+  .slider-track { width: 100%; height: 14px; background: #2B2A27; border-radius: 7px; position: absolute; top: 13px; box-shadow: inset 0 3px 6px rgba(0,0,0,0.6); }
+  .slider-thumb { width: 34px; height: 50px; background: #E8672C; border-radius: 6px; position: absolute; top: -5px; left: 35%; box-shadow: 0 5px 10px rgba(0,0,0,0.3); cursor: ew-resize; }
+  
+  .knobs-container { display: flex; justify-content: space-around; padding: 0 10px; }
+  .knob-group { display: flex; flex-direction: column; align-items: center; }
+  .knob-dial { width: 50px; height: 50px; border-radius: 50%; background: linear-gradient(145deg, #FFFFFF, #E0E0E0); box-shadow: 0 6px 12px rgba(0,0,0,0.15); border: 1px solid #CCC; position: relative; cursor: ns-resize; }
+  .knob-ind { position: absolute; inset: 0; transform: rotate(-135deg); }
+  .knob-ind::before { content:''; position: absolute; bottom: 6px; left: 50%; width: 6px; height: 6px; background: #E8672C; transform: translateX(-50%); border-radius: 50%; }
+  .knob-label { font-size: 11px; font-weight: 800; color: #777; margin-top: 10px; text-transform: uppercase; }
+  .knob-val { font-size: 12px; font-weight: 800; color: #2B2A27; }
+
+  /* Bottom Mid */
+  .controls-mid { width: 100px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; }
+  .round-btn { width: 40px; height: 40px; border-radius: 50%; background: #2B2A27; border: 3px solid #1A1A1A; position: relative; box-shadow: 0 5px 8px rgba(0,0,0,0.3); cursor: pointer; }
+  .round-btn::after { content: ''; position: absolute; inset: 6px; background: #D32F2F; border-radius: 50%; transition: 0.1s; }
+  .round-btn:active { transform: translateY(2px); box-shadow: 0 2px 4px rgba(0,0,0,0.3); }
+  
+  /* Button Active & Recording States */
+  .round-btn.rec-active::after { background: #FF0000; box-shadow: 0 0 12px #FF0000; animation: blink 0.8s infinite; }
+  .round-btn.play-active::after { background: #00E676; box-shadow: 0 0 12px #00E676; }
+  @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+  .btn-label { font-size: 9px; font-weight: 800; color: #666; text-transform: uppercase; margin-top: -10px; margin-bottom: 2px; }
+
+  /* OLED Screen */
+  .oled-screen { 
+    width: 65px; height: 35px; background: #000; border-radius: 4px; border: 2px solid #2B2A27; box-shadow: inset 0 2px 5px rgba(0,0,0,0.8);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; color: #00E5FF; text-shadow: 0 0 5px #00E5FF;
+  }
+  .oled-main { font-family: monospace; font-size: 11px; font-weight: bold; }
+  .oled-sub { font-family: monospace; font-size: 8px; margin-top: 2px; color: #00E5FF; }
+
+  /* Bottom Right */
+  .controls-right { width: 260px; display: flex; align-items: center; justify-content: center; padding: 25px; }
+  .touchpad-area { 
+    width: 100%; height: 140px; background: #181818; border-radius: 12px; box-shadow: inset 0 5px 15px rgba(0,0,0,0.8); 
+    position: relative; cursor: crosshair; touch-action: none; border: 2px solid #2B2A27;
+    background-image: linear-gradient(rgba(255,255,255,0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.05) 1px, transparent 1px);
+    background-size: 20px 20px; background-position: center center;
+  }
+  .touchpad-crosshair { position: absolute; width: 100%; height: 1px; background: rgba(74, 144, 226, 0.4); pointer-events: none; }
+  .touchpad-crosshair.v { width: 1px; height: 100%; }
+  .touchpad-thumb { position: absolute; width: 14px; height: 14px; margin: -7px; border-radius: 50%; background: #4A90E2; box-shadow: 0 0 12px #4A90E2; pointer-events: none; }
+  .touchpad-val { position: absolute; bottom: 5px; right: 8px; font-family: monospace; font-size: 10px; color: #4A90E2; pointer-events: none; }
+
+  /* INVENTORY RACK */
+  .inventory-rack { 
+    width: 100%; max-width: 800px; margin-top: 20px; background: #F5F5F5; border-radius: 16px; padding: 15px; 
+    display: flex; gap: 10px; justify-content: center; border: 2px solid #EAEAEA; flex-wrap: wrap; 
+  }
+  .rack-title { width: 100%; text-align: center; font-size: 10px; font-weight: bold; color: #999; text-transform: uppercase; margin-bottom: 5px; letter-spacing: 1px; pointer-events: none; }
+  
+  .rack-slot {
+    width: 80px; height: 80px; background: #FFF; border-radius: 8px; border: 2px solid #DDD; 
+    box-shadow: 0 4px 6px rgba(0,0,0,0.05); display: flex; align-items: center; justify-content: center;
+  }
+  
+  .rack-slot .cube-block { background: #FFF; border-radius: 6px; color: #2B2A27; box-shadow: 0 2px 4px rgba(0,0,0,0.1); width: 100%; height: 100%; }
+  .rack-slot .cube-block .cube-sub { color: #888; }
+  .rack-slot .cube-block .flip-btn { background: rgba(0,0,0,0.1); color: #333; }
+
+</style>
+</head>
+<body>
+
+<div id="scale-wrapper">
+  <div class="device-chassis">
+    <!-- TOP ROW -->
+    <div class="top-row">
+      <div class="phone-dock"><div class="phone-screen"><canvas id="visualizerCanvas"></canvas></div></div>
+      <div class="orange-divider-v"></div>
+      <div class="jk-tag-container"><div class="jk-tag">JK-1337</div></div>
+      <div class="orange-divider-v"></div>
+      <div class="speaker-container">
+        <div class="speaker-grille">
+          <div class="grille-line"></div><div class="grille-line"></div><div class="grille-line"></div><div class="grille-line"></div>
+          <div class="grille-line"></div><div class="grille-line"></div><div class="grille-line"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="orange-divider-h"></div>
+
+    <!-- MIDDLE ROW (6 Bays) -->
+    <div class="mid-row" id="baysContainer"></div>
+
+    <div class="orange-divider-h"></div>
+
+    <!-- BOTTOM ROW -->
+    <div class="bottom-row">
+      <div class="controls-left">
+        <div class="slider-wrapper">
+          <div class="slider-label">BPM</div>
+          <div class="slider-container" id="sliderBpm">
+            <div class="slider-track"></div>
+            <div class="slider-thumb" id="sliderThumb"></div>
+          </div>
+          <div class="slider-label" id="valBpm" style="width:25px; text-align:right;">96</div>
+        </div>
+        
+        <div class="knobs-container">
+          <div class="knob-group"><div class="knob-dial" id="knobVolume"><div class="knob-ind"></div></div><div class="knob-label">Volume</div><div class="knob-val" id="valVolume">65</div></div>
+          <div class="knob-group"><div class="knob-dial" id="knobScale"><div class="knob-ind"></div></div><div class="knob-label">Scale</div><div class="knob-val" id="valScale">C</div></div>
+          <div class="knob-group"><div class="knob-dial" id="knobOctave"><div class="knob-ind"></div></div><div class="knob-label">Octave</div><div class="knob-val" id="valOctave">0</div></div>
+          <div class="knob-group"><div class="knob-dial" id="knobSustain"><div class="knob-ind"></div></div><div class="knob-label">Sustain</div><div class="knob-val" id="valSustain">0</div></div>
+        </div>
+      </div>
+
+      <div class="orange-divider-v"></div>
+
+      <div class="controls-mid">
+        <div class="round-btn" id="btnRec"></div>
+        <div class="btn-label">REC/UNDO</div>
+        <div class="round-btn play-active" id="btnPlay"></div>
+        <div class="btn-label">PLAY/STOP</div>
+        <div class="oled-screen" id="oledDisplay">
+          <div class="oled-main" id="oledFace">PLAY</div>
+          <div class="oled-sub" id="oledSub">TRK: 0/16</div>
+        </div>
+      </div>
+
+      <div class="orange-divider-v"></div>
+
+      <div class="controls-right">
+        <div class="touchpad-area" id="touchpad">
+          <div class="touchpad-crosshair" id="crossH" style="top:50%;"></div>
+          <div class="touchpad-crosshair v" id="crossV" style="left:50%;"></div>
+          <div class="touchpad-thumb" id="touchThumb" style="left:50%; top:50%;"></div>
+          <div class="touchpad-val" id="touchVal">X:50 Y:50</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- INVENTORY RACK -->
+<div class="inventory-rack" id="inventoryRack">
+  <div class="rack-title">Physical Chord Blocks (Drag to bays)</div>
+  <div id="rackItems" style="display:flex; gap:10px; flex-wrap:wrap; justify-content:center; width:100%;"></div>
+</div>
+
+<script>
+(function(){
+  // --- RESPONSIVE SCALING ---
+  function scaleUI() {
+    const wrapper = document.getElementById('scale-wrapper');
+    const scale = Math.min(window.innerWidth / 840, (window.innerHeight - 150) / 640);
+    wrapper.style.transform = `scale(${Math.max(0.4, scale)})`;
+  }
+  window.addEventListener('resize', scaleUI);
+  scaleUI();
+
+  // --- SCALE & TRANSPOSE MUSIC DATA ---
+  const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+  const INTERVALS = {
+    maj: [0, 4, 7],
+    min: [0, 3, 7],
+    maj7: [0, 4, 7, 11],
+    min7: [0, 3, 7, 10],
+    dom7: [0, 4, 7, 10]
+  };
+
+  function midiToFreq(midi) {
+    return 440 * Math.pow(2, (midi - 69) / 12);
+  }
+
+  // --- STATE ---
+  const state = { volume: 65, bpm: 96, octave: 0, transposeSemis: 0, sustain: 0, isPlaying: true, isRecording: false };
+  const pad = { x: 0.5, y: 0.5 };
+  const COLORS = ['#E8672C', '#4A90E2', '#76FF03', '#D500F9', '#FFD600', '#00E5FF', '#FF1744', '#E91E63', '#9C27B0', '#3F51B5', '#009688', '#8BC34A'];
+  
+  const BLOCKS = [
+    { id: 'b1', label: 'C', rootOffset: 0, triad: 'TRIAD', seventh: '7TH' },
+    { id: 'b2', label: 'C', rootOffset: 0, triad: 'TRIAD', seventh: '7TH' },
+    { id: 'b3', label: 'F', rootOffset: 5, triad: 'TRIAD', seventh: '7TH' },
+    { id: 'b4', label: 'G', rootOffset: 7, triad: 'TRIAD', seventh: '7TH' },
+    { id: 'b5', label: 'G', rootOffset: 7, triad: 'TRIAD', seventh: '7TH' },
+    { id: 'b6', label: 'A', rootOffset: 9, triad: 'TRIAD', seventh: '7TH' }
+  ];
+  const faceMap = {}; BLOCKS.forEach(b => faceMap[b.id] = 'triad');
+  const currentBays = [[], [], [], [], [], []]; 
+
+  const LOOP_LENGTH = 16;
+  let currentStep = 0;
+  
+  const recorderTracks = [];
+  let activeRecordingLayer = null;
+
+  let audioCtx, master, filterNode, delay, delayWet, delayFeedback;
+
+  function ensureAudio(){
+    if(audioCtx) return;
+    audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+    master = audioCtx.createGain(); master.gain.value = state.volume / 100 * 0.7;
+    filterNode = audioCtx.createBiquadFilter(); filterNode.type = 'lowpass'; filterNode.frequency.value = 2000;
+    
+    delay = audioCtx.createDelay(2.0); delay.delayTime.value = 0.3;
+    delayWet = audioCtx.createGain(); delayWet.gain.value = 0.2;
+    delayFeedback = audioCtx.createGain(); delayFeedback.gain.value = 0.3;
+
+    filterNode.connect(master);
+    filterNode.connect(delay); delay.connect(delayWet); delayWet.connect(master);
+    delay.connect(delayFeedback); delayFeedback.connect(delay);
+    master.connect(audioCtx.destination);
+    
+    startRealClock();
+  }
+
+  function playNote(freq, type, dur, vol, attack=0.02, release=0.05){
+    if(!audioCtx) return;
+    const osc = audioCtx.createOscillator(); osc.type = type; osc.frequency.value = freq;
+    const g = audioCtx.createGain(); 
+    
+    const now = audioCtx.currentTime;
+    g.gain.setValueAtTime(0, now);
+    g.gain.linearRampToValueAtTime(vol, now + attack);
+    g.gain.setTargetAtTime(0.001, now + attack + dur, release);
+    
+    osc.connect(g); g.connect(filterNode);
+    osc.start(now); 
+    osc.stop(now + attack + dur + (release * 4));
+  }
+
+  function getFreq(block, noteOffset, faceType) {
+    const baseMidi = 60;
+    const isSeventh = (faceType === 'seventh');
+    const qualityKey = isSeventh ? 'maj7' : 'maj';
+    const intervals = INTERVALS[qualityKey] || INTERVALS.maj;
+    const intervalSemitone = intervals[noteOffset % intervals.length] || 0;
+
+    const totalMidi = baseMidi + state.transposeSemis + (state.octave * 12) + block.rootOffset + intervalSemitone;
+    return midiToFreq(totalMidi);
+  }
+
+  function triggerBaySound(bayIdx, blockId, faceType) {
+    const b = BLOCKS.find(x => x.id === blockId);
+    if (!b) return;
+
+    if (bayIdx === 0 || bayIdx === 1) { 
+      playNote(getFreq(b, 0, faceType) / 2, 'triangle', 0.2, 0.4, 0.02, 0.1);
+      flashBay(bayIdx);
+    } else if (bayIdx === 2 || bayIdx === 3) { 
+      const susFactor = state.sustain / 100;
+      const beatLen = 60 / state.bpm;
+      const atk = 0.02 + (susFactor * 0.4);
+      const hold = 0.1 + (susFactor * beatLen);
+      const rel = 0.05 + (susFactor * beatLen * 1.5);
+      const noteCount = faceType === 'seventh' ? 4 : 3;
+      for (let n = 0; n < noteCount; n++) {
+        playNote(getFreq(b, n, faceType), 'sawtooth', hold, 0.15, atk, rel);
+      }
+      flashBay(bayIdx);
+    } else if (bayIdx === 4 || bayIdx === 5) { 
+      const maxNotes = faceType === 'seventh' ? 4 : 3;
+      playNote(getFreq(b, currentStep % maxNotes, faceType) * 2, 'square', 0.1, 0.1, 0.01, 0.05);
+      flashBay(bayIdx);
+    }
+  }
+
+  let clockTimer;
+  function startRealClock(){
+    if(clockTimer) clearInterval(clockTimer);
+    clockTimer = setInterval(() => {
+      if(!state.isPlaying) return;
+
+      currentStep = (currentStep + 1) % LOOP_LENGTH;
+      updateOled();
+
+      recorderTracks.forEach(track => {
+        const stepEvents = track[currentStep];
+        if (stepEvents && stepEvents.length > 0) {
+          stepEvents.forEach(ev => {
+            triggerBaySound(ev.bayIdx, ev.blockId, ev.face);
+          });
+        }
+      });
+
+      currentBays.forEach((bArray, bayIdx) => {
+        bArray.forEach(bId => {
+          const face = faceMap[bId];
+          triggerBaySound(bayIdx, bId, face);
+
+          if (state.isRecording && activeRecordingLayer) {
+            activeRecordingLayer[currentStep].push({
+              bayIdx: bayIdx,
+              blockId: bId,
+              face: face
+            });
+          }
+        });
+      });
+
+    }, (60000 / state.bpm) / 4);
+  }
+
+  function flashBay(idx) {
+    const el = document.getElementById('bay'+idx);
+    if(el){ el.classList.remove('pulse'); void el.offsetWidth; el.classList.add('pulse'); }
+  }
+
+  // --- UI SETUP & DRAG-AND-DROP ---
+  const baysContainer = document.getElementById('baysContainer');
+  for(let i=0; i<6; i++) {
+    const bay = document.createElement('div'); bay.className = 'bay-slot'; bay.id = 'bay' + i;
+    baysContainer.appendChild(bay);
+  }
+
+  const rack = document.getElementById('rackItems');
+  const blockEls = {};
+  
+  let draggedEl = null, draggedId = null;
+  let dragOffsetX = 0, dragOffsetY = 0;
+
+  BLOCKS.forEach(b => {
+    const slot = document.createElement('div'); slot.className = 'rack-slot';
+    rack.appendChild(slot);
+
+    const el = document.createElement('div');
+    el.className = 'cube-block';
+    el.id = 'dom_' + b.id;
+    el.innerHTML = `<div class="cube-text">${b.label}</div><div class="cube-sub">${faceMap[b.id] === 'triad' ? b.triad : b.seventh}</div><div class="flip-btn">FLIP</div>`;
+    
+    el.addEventListener('pointerdown', (e) => {
+      if(e.target.classList.contains('flip-btn')) return;
+      ensureAudio();
+      
+      draggedEl = el; draggedId = b.id;
+      const rect = el.getBoundingClientRect();
+      dragOffsetX = e.clientX - rect.left;
+      dragOffsetY = e.clientY - rect.top;
+      
+      el.style.position = 'fixed';
+      el.style.zIndex = 1000;
+      el.style.width = rect.width + 'px';
+      el.style.height = rect.height + 'px';
+      
+      for(let i=0; i<6; i++) { currentBays[i] = currentBays[i].filter(id => id !== draggedId); }
+      el.style.left = (e.clientX - dragOffsetX) + 'px';
+      el.style.top = (e.clientY - dragOffsetY) + 'px';
+      document.body.appendChild(el); 
+    });
+
+    el.querySelector('.flip-btn').addEventListener('click', (e) => {
+      e.stopPropagation(); ensureAudio();
+      faceMap[b.id] = (faceMap[b.id] === 'triad') ? 'seventh' : 'triad';
+      el.querySelector('.cube-sub').innerText = (faceMap[b.id] === 'triad') ? b.triad : b.seventh;
+    });
+
+    blockEls[b.id] = el;
+    slot.appendChild(el); 
+  });
+
+  document.addEventListener('pointermove', e => {
+    if(!draggedEl) return;
+    draggedEl.style.left = (e.clientX - dragOffsetX) + 'px';
+    draggedEl.style.top = (e.clientY - dragOffsetY) + 'px';
+  });
+
+  document.addEventListener('pointerup', e => {
+    if(!draggedEl) return;
+    draggedEl.style.display = 'none'; 
+    const dropTarget = document.elementFromPoint(e.clientX, e.clientY);
+    draggedEl.style.display = 'flex';
+    
+    const bay = dropTarget ? dropTarget.closest('.bay-slot') : null;
+    
+    draggedEl.style.position = 'relative';
+    draggedEl.style.left = '';
+    draggedEl.style.top = '';
+    draggedEl.style.zIndex = '';
+    draggedEl.style.width = '100%';
+    draggedEl.style.height = '100%';
+
+    if(bay) {
+      const bayIdx = parseInt(bay.id.replace('bay', ''));
+      if(currentBays[bayIdx].length === 0) {
+        currentBays[bayIdx].push(draggedId);
+        bay.appendChild(draggedEl);
+      } else {
+        returnToRack(draggedId);
+      }
+    } else {
+      returnToRack(draggedId);
+    }
+    draggedEl = null; draggedId = null;
+  });
+
+  function returnToRack(bId) {
+    const el = blockEls[bId];
+    const emptySlot = Array.from(rack.children).find(s => s.children.length === 0);
+    if(emptySlot) emptySlot.appendChild(el);
+  }
+
+  // --- BUTTON GESTURE & ACTION HANDLERS ---
+  const btnRecEl = document.getElementById('btnRec');
+  const btnPlayEl = document.getElementById('btnPlay');
+  const oledFace = document.getElementById('oledFace');
+  const oledSub = document.getElementById('oledSub');
+
+  function updateOled() {
+    let modeText = state.isRecording ? (recorderTracks.length > 0 ? 'OVERDUB' : 'REC') : (state.isPlaying ? 'PLAY' : 'STOP');
+    oledFace.innerText = modeText;
+    oledSub.innerText = `L:${recorderTracks.length} S:${currentStep + 1}/16`;
+  }
+
+  let recTimer = null, recHoldTriggered = false;
+
+  btnRecEl.addEventListener('pointerdown', () => {
+    ensureAudio();
+    recHoldTriggered = false;
+    recTimer = setTimeout(() => {
+      recHoldTriggered = true;
+      triggerUndo();
+    }, 800);
+  });
+
+  btnRecEl.addEventListener('pointerup', () => {
+    clearTimeout(recTimer);
+    if (!recHoldTriggered) {
+      toggleRecord();
+    }
+  });
+
+  let lastPlayTap = 0;
+
+  btnPlayEl.addEventListener('pointerdown', () => {
+    ensureAudio();
+    const now = Date.now();
+    if (now - lastPlayTap < 300) {
+      triggerClearAll();
+      lastPlayTap = 0;
+    } else {
+      lastPlayTap = now;
+      togglePlayStop();
+    }
+  });
+
+  function toggleRecord() {
+    state.isRecording = !state.isRecording;
+    btnRecEl.classList.toggle('rec-active', state.isRecording);
+
+    if (state.isRecording) {
+      state.isPlaying = true;
+      btnPlayEl.classList.add('play-active');
+      activeRecordingLayer = Array.from({ length: LOOP_LENGTH }, () => []);
+      recorderTracks.push(activeRecordingLayer);
+    } else {
+      activeRecordingLayer = null;
+    }
+    updateOled();
+  }
+
+  function togglePlayStop() {
+    state.isPlaying = !state.isPlaying;
+    btnPlayEl.classList.toggle('play-active', state.isPlaying);
+
+    if (!state.isPlaying && state.isRecording) {
+      state.isRecording = false;
+      btnRecEl.classList.remove('rec-active');
+      activeRecordingLayer = null;
+    }
+    updateOled();
+  }
+
+  function triggerUndo() {
+    if (recorderTracks.length > 0) {
+      recorderTracks.pop();
+      if (state.isRecording) {
+        state.isRecording = false;
+        btnRecEl.classList.remove('rec-active');
+        activeRecordingLayer = null;
+      }
+      oledFace.innerText = 'UNDO LAYER';
+      setTimeout(updateOled, 800);
+    }
+  }
+
+  function triggerClearAll() {
+    recorderTracks.length = 0;
+    activeRecordingLayer = null;
+    state.isRecording = false;
+    btnRecEl.classList.remove('rec-active');
+
+    for (let i = 0; i < 6; i++) {
+      if (currentBays[i].length > 0) {
+        const bId = currentBays[i][0];
+        currentBays[i] = [];
+        returnToRack(bId);
+      }
+    }
+
+    oledFace.innerText = 'CLEAR ALL';
+    setTimeout(updateOled, 800);
+  }
+
+  // --- CONTROLS ---
+  const sliderThumb = document.getElementById('sliderThumb');
+  const sliderTrack = document.querySelector('.slider-track');
+  let sDrag = false;
+  
+  function updateSlider(e) {
+    const r = sliderTrack.getBoundingClientRect();
+    let val = (e.clientX - r.left) / r.width;
+    val = Math.max(0, Math.min(1, val));
+    sliderThumb.style.left = (val * 100 - 4) + '%';
+    state.bpm = Math.round(60 + (val * 100));
+    document.getElementById('valBpm').innerText = state.bpm;
+    if(clockTimer) startRealClock();
+  }
+  
+  sliderThumb.addEventListener('pointerdown', e => { sDrag = true; sliderThumb.setPointerCapture(e.pointerId); });
+  sliderThumb.addEventListener('pointermove', e => { if(sDrag) updateSlider(e); });
+  sliderThumb.addEventListener('pointerup', () => sDrag = false);
+  sliderThumb.style.left = ((96 - 60) / 100 * 100 - 4) + '%';
+
+  function setupKnob(id, min, max, valEl, onUpdate, formatFunc) {
+    const el = document.getElementById(id);
+    const ind = el.querySelector('.knob-ind');
+    const valText = document.getElementById(valEl);
+    let val = min + (max-min)/2; 
+    if(id==='knobVolume') val=65;
+    if(id==='knobOctave') val=0;
+    if(id==='knobSustain') val=0;
+    if(id==='knobScale') val=0;
+    
+    let drag = false, startY = 0, startVal = 0;
+    
+    function render() {
+      const p = (val - min) / (max - min);
+      ind.style.transform = `rotate(${-135 + p * 270}deg)`;
+      valText.innerText = formatFunc ? formatFunc(val) : Math.round(val);
+      onUpdate(val);
+    }
+    render();
+
+    el.addEventListener('pointerdown', e => { ensureAudio(); drag = true; startY = e.clientY; startVal = val; el.setPointerCapture(e.pointerId); });
+    el.addEventListener('pointermove', e => {
+      if(!drag) return;
+      let diff = (startY - e.clientY) / 100; 
+      val = Math.max(min, Math.min(max, startVal + diff * (max-min)));
+      if(id === 'knobOctave' || id === 'knobScale') val = Math.round(val);
+      render();
+    });
+    el.addEventListener('pointerup', () => drag = false);
+  }
+
+  setupKnob('knobVolume', 0, 100, 'valVolume', v => { state.volume = Math.round(v); if(master) master.gain.value = state.volume/100*0.7; });
+  setupKnob('knobOctave', -2, 2, 'valOctave', v => { state.octave = v; }, v => (v>0?'+':'')+v);
+  setupKnob('knobSustain', 0, 100, 'valSustain', v => { state.sustain = Math.round(v); });
+  setupKnob('knobScale', 0, 11, 'valScale', v => { state.transposeSemis = v; }, v => NOTE_NAMES[v]);
+
+  const touchpad = document.getElementById('touchpad');
+  const touchThumb = document.getElementById('touchThumb');
+  let padDown = false;
+
+  function updatePad(e) {
+    const r = touchpad.getBoundingClientRect();
+    pad.x = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+    pad.y = Math.max(0, Math.min(1, 1 - (e.clientY - r.top) / r.height)); 
+    
+    touchThumb.style.left = (pad.x * 100) + '%';
+    touchThumb.style.top = ((1 - pad.y) * 100) + '%';
+    document.getElementById('crossV').style.left = (pad.x * 100) + '%';
+    document.getElementById('crossH').style.top = ((1 - pad.y) * 100) + '%';
+    document.getElementById('touchVal').innerText = `X:${Math.round(pad.x*100)} Y:${Math.round(pad.y*100)}`;
+    
+    if(filterNode) {
+      filterNode.frequency.value = 200 + (pad.x * 4000);
+      delayWet.gain.value = pad.y * 0.6;
+    }
+  }
+
+  touchpad.addEventListener('pointerdown', e => { ensureAudio(); padDown = true; touchpad.setPointerCapture(e.pointerId); updatePad(e); });
+  touchpad.addEventListener('pointermove', e => { if(padDown) updatePad(e); });
+  touchpad.addEventListener('pointerup', () => padDown = false);
+
+  // --- INDUSTRIAL ENGINE 1: LISSAJOUS PHASE VISUALIZER ---
+  const canvas = document.getElementById('visualizerCanvas');
+  const ctx = canvas.getContext('2d');
+  
+  function drawVis() {
+    canvas.width = canvas.offsetWidth; 
+    canvas.height = canvas.offsetHeight;
+    
+    // Phosphor trails fade
+    ctx.fillStyle = 'rgba(12, 12, 12, 0.25)'; 
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    
+    // Background CRT Scanlines
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.02)';
+    for(let y = 0; y < canvas.height; y += 4) {
+      ctx.fillRect(0, y, canvas.width, 1);
+    }
+
+    const cx = canvas.width / 2;
+    const cy = canvas.height / 2;
+    const time = Date.now() * 0.0015 * (state.bpm / 60);
+    const activeColor = COLORS[state.transposeSemis % COLORS.length];
+
+    // Calculate active chord block influence on Lissajous frequencies
+    let activeBlockCount = 0;
+    currentBays.forEach(b => { if(b.length > 0) activeBlockCount++; });
+    
+    const freqA = 1 + Math.floor(pad.x * 6) + (activeBlockCount * 0.5);
+    const freqB = 1 + Math.floor(pad.y * 6) + (state.octave + 2);
+    const phaseDelta = time * (1 + (state.sustain / 25));
+
+    const radiusX = (state.volume / 100) * (canvas.width * 0.38);
+    const radiusY = (state.volume / 100) * (canvas.height * 0.38);
+
+    // Inner Lissajous Curve
+    ctx.beginPath();
+    ctx.strokeStyle = activeColor;
+    ctx.lineWidth = 2.5 + (state.sustain / 30);
+    ctx.shadowBlur = 12;
+    ctx.shadowColor = activeColor;
+
+    const totalSteps = 300;
+    for(let i = 0; i <= totalSteps; i++) {
+      const t = (i / totalSteps) * Math.PI * 2;
+      const noise = (Math.random() - 0.5) * (pad.y * 3);
+      
+      const x = cx + Math.sin(t * freqA + phaseDelta) * radiusX + noise;
+      const y = cy + Math.cos(t * freqB) * radiusY + noise;
+
+      i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+
+    // Outer Harmonic Ghost Curve
+    ctx.beginPath();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+    ctx.lineWidth = 1;
+    ctx.shadowBlur = 0;
+
+    for(let i = 0; i <= totalSteps; i++) {
+      const t = (i / totalSteps) * Math.PI * 2;
+      const x = cx + Math.sin(t * (freqA + 1) + phaseDelta * 1.5) * (radiusX * 1.15);
+      const y = cy + Math.cos(t * freqB) * (radiusY * 1.15);
+
+      i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+
+    // Reticle Target Lines
+    ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(cx, 0); ctx.lineTo(cx, canvas.height);
+    ctx.moveTo(0, cy); ctx.lineTo(canvas.width, cy);
+    ctx.stroke();
+
+    requestAnimationFrame(drawVis);
+  }
+  drawVis();
+})();
+</script>
+</body>
+</html>
