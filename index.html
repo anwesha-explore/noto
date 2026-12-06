@@ -13,7 +13,7 @@
 
   /* Responsive Wrapper */
   #scale-wrapper {
-    width: 800px; height: 600px; transform-origin: center center; display: flex; align-items: center; justify-content: center;
+    width: 800px; flex-shrink: 0; transform-origin: center center; display: flex; flex-direction: column; align-items: center;
   }
 
   /* MAIN CHASSIS */
@@ -121,7 +121,7 @@
 
   /* INVENTORY RACK */
   .inventory-rack { 
-    width: 100%; max-width: 800px; margin-top: 20px; background: #F5F5F5; border-radius: 16px; padding: 15px; 
+    width: 800px; margin-top: 20px; background: #F5F5F5; border-radius: 16px; padding: 15px; 
     display: flex; gap: 10px; justify-content: center; border: 2px solid #EAEAEA; flex-wrap: wrap; 
   }
   .rack-title { width: 100%; text-align: center; font-size: 10px; font-weight: bold; color: #999; text-transform: uppercase; margin-bottom: 5px; letter-spacing: 1px; pointer-events: none; }
@@ -207,20 +207,23 @@
       </div>
     </div>
   </div>
+
+  <!-- INVENTORY RACK -->
+  <div class="inventory-rack" id="inventoryRack">
+    <div class="rack-title">Physical Chord Blocks (Drag to bays)</div>
+    <div id="rackItems" style="display:flex; gap:10px; flex-wrap:wrap; justify-content:center; width:100%;"></div>
+  </div>
 </div>
 
-<!-- INVENTORY RACK -->
-<div class="inventory-rack" id="inventoryRack">
-  <div class="rack-title">Physical Chord Blocks (Drag to bays)</div>
-  <div id="rackItems" style="display:flex; gap:10px; flex-wrap:wrap; justify-content:center; width:100%;"></div>
-</div>
+
 
 <script>
 (function(){
   // --- RESPONSIVE SCALING ---
   function scaleUI() {
     const wrapper = document.getElementById('scale-wrapper');
-    const scale = Math.min(window.innerWidth / 840, (window.innerHeight - 150) / 640);
+    const h = wrapper.offsetHeight || 760;
+    const scale = Math.min(window.innerWidth / 840, window.innerHeight / (h + 40));
     wrapper.style.transform = `scale(${Math.max(0.4, scale)})`;
   }
   window.addEventListener('resize', scaleUI);
@@ -425,6 +428,8 @@
     blockEls[b.id] = el;
     slot.appendChild(el); 
   });
+
+  scaleUI(); // re-fit now that the rack is filled
 
   document.addEventListener('pointermove', e => {
     if(!draggedEl) return;
